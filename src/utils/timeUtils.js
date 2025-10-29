@@ -19,7 +19,7 @@
  *
  * The dataset uses timestamps like "2024/12/1 03:45:30".
  * JavaScript Date parsing is more reliable with "YYYY-MM-DD HH:MM:SS".
- * So we normalize the string by replacing '/' with '-'.
+ * Normalize the string by replacing '/' with '-'.
  *
  * @param {string} timestampStr - e.g. "2024/12/1 03:45:30"
  * @returns {Date} Parsed Date object
@@ -109,7 +109,7 @@ function getNextMidnight(d) {
  * statement says that if a status spans across midnight,
  * it must be divided into separate day periods:contentReference[oaicite:3]{index=3}.
  *
- * For each returned segment, we also attach:
+ * For each returned segment, also attach:
  * - start: Date
  * - end: Date
  * - dateKey: "YYYY-MM-DD" for the day the segment belongs to
@@ -145,7 +145,7 @@ function splitIntervalByMidnight(startDate, endDate) {
 
   const segments = [];
 
-  // We'll move "cursorStart" forward chunk by chunk until we cover the whole interval.
+  // Move "cursorStart" forward chunk by chunk until we cover the whole interval.
   let cursorStart = new Date(startDate);
 
   while (true) {
@@ -162,7 +162,7 @@ function splitIntervalByMidnight(startDate, endDate) {
       break;
     } else {
       // Case 2: The interval crosses midnight.
-      // We close the current slice at nextMidnight,
+      // Close the current slice at nextMidnight,
       // then continue looping from nextMidnight.
       segments.push({
         start: new Date(cursorStart),
