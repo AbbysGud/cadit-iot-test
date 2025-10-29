@@ -23,6 +23,7 @@ const path = require('path');
 
 const {
   parseTimestamp,
+  formatDateKey,
 } = require('./timeUtils');
 
 
@@ -212,10 +213,212 @@ function loadManualStatusData() {
 }
 
 
+/**
+ * Check if two intervals [a.start, a.end] and [b.start, b.end] overlap in time.
+ *
+ * Overlapping is considered if:
+ *   a.start < b.end  AND  b.start < a.end
+ *
+ * @param {Object} a - { start: Date, end: Date }
+ * @param {Object} b - { start: Date, end: Date }
+ * @returns {boolean}
+ */
+function intervalsOverlap(a, b) {
+  return a.start < b.end && b.start < a.end;
+}
+
+
+/**
+ * Given one auto interval and one manual interval that DO overlap,
+ * return an array of "remaining auto pieces" that are NOT covered
+ * by the manual interval.
+ *
+ * Example:
+ * auto   = [10:00 -------- 12:00)
+ * manual =        [10:30 -- 11:00)
+ *
+ * result = [
+ *   [10:00 -- 10:30),   // before manual
+ *   [11:00 --------12:00) // after manual
+ * ]
+ *
+ * If manual fully covers auto, result could be [].
+ * If manual only trims the front or back, result could be just one piece.
+ *
+ * @param {Object} autoInt   - { start: Date, end: Date, ... }
+ * @param {Object} manualInt - { start: Date, end: Date, ... }
+ * @returns {Array<Object>} remaining auto pieces
+ */
+function splitAutoIntervalByManual(autoInt, manualInt) {
+  const pieces = [];
+
+  // Part before the manual overlap:
+  // [auto.start, manual.start)
+  if (autoInt.start < manualInt.start) {
+    pieces.push({
+      ...autoInt,
+      start: autoInt.start,
+      end: manualInt.start,
+    });
+  }
+
+  // Part after the manual overlap:
+  // [manual.end, auto.end)
+  if (manualInt.end < autoInt.end) {
+    pieces.push({
+      ...autoInt,
+      start: manualInt.end,
+      end: autoInt.end,
+    });
+  }
+
+  return pieces;
+}
+
+
+/**
+ * Apply ONE manual interval override to a list of auto intervals.
+ *
+ * Steps:
+ * - For each auto interval:
+ *    - If it does NOT overlap with the manual, keep it as-is.
+ *    - If it DOES overlap, replace it with only the non-overlapping parts
+ *      (which is obtained from splitAutoIntervalByManual).
+ *
+ * The manual interval itself is NOT inserted here;
+ * this function only modifies the auto list.
+ *
+ * @param {Array<Object>} autoList
+ * @param {Object} manualInt
+ * @returns {Array<Object>} newAutoList
+ */
+function applyManualOverride(autoList, manualInt) {
+  const newAutoList = [];
+
+  for (const autoInt of autoList) {
+    if (!intervalsOverlap(autoInt, manualInt)) {
+      // no overlap -> keep the original auto interval
+      newAutoList.push(autoInt);
+    } else {
+      // overlap -> keep only the leftover pieces that are not covered by manual
+      const pieces = splitAutoIntervalByManual(autoInt, manualInt);
+
+      // filter out any zero-length or negative intervals
+      for (const p of pieces) {
+        if (p.end > p.start) {
+          newAutoList.push(p);
+        }
+      }
+    }
+  }
+
+  return newAutoList;
+}
+
+
+/**
+ * Merge automatic and manual status intervals for all equipment,
+ * with manual having higher priority.
+ *
+ * High-level steps:
+ * 1. Group intervals by equipment_id (so each equipment is handled independently).
+ * 2. For each equipment:
+ *    a. Start from that equipment's auto intervals.
+ *    b. For each manual interval:
+ *         - applyManualOverride() to cut auto pieces where needed
+ *    c. The final timeline = (remaining auto pieces) + (all manual intervals)
+ *    d. Sort final timeline by start time
+ *
+ * Result:
+ * Return ONE combined array for ALL equipment,
+ * but each item is guaranteed to have no overlap between auto/manual
+ * for that same equipment and time range.
+ *
+ * @param {Array<Object>} autoIntervals    - normalized auto intervals
+ * @param {Array<Object>} manualIntervals  - normalized manual intervals
+ * @returns {Array<Object>} mergedIntervals
+ */
+function mergeStatus(autoIntervals, manualIntervals) {
+  // Group by equipment_id
+  const byEquipAuto = {};
+  for (const a of autoIntervals) {
+    if (!byEquipAuto[a.equipment_id]) {
+      byEquipAuto[a.equipment_id] = [];
+    }
+    byEquipAuto[a.equipment_id].push(a);
+  }
+
+  const byEquipManual = {};
+  for (const m of manualIntervals) {
+    if (!byEquipManual[m.equipment_id]) {
+      byEquipManual[m.equipment_id] = [];
+    }
+    byEquipManual[m.equipment_id].push(m);
+  }
+
+  // Make sure each equipment's intervals are sorted by start time for determinism
+  for (const eid of Object.keys(byEquipAuto)) {
+    byEquipAuto[eid].sort((a, b) => a.start - b.start);
+  }
+  for (const eid of Object.keys(byEquipManual)) {
+    byEquipManual[eid].sort((a, b) => a.start - b.start);
+  }
+
+  const mergedAllEquip = [];
+
+  // For each equipment_id that appears in either dataset:
+  const allEquipmentIds = new Set([
+    ...Object.keys(byEquipAuto),
+    ...Object.keys(byEquipManual),
+  ]);
+
+  for (const eid of allEquipmentIds) {
+    const autos = byEquipAuto[eid] || [];
+    const manuals = byEquipManual[eid] || [];
+
+    //     Start with auto as "current version of timeline"
+    let currentAuto = autos;
+
+    //     For each manual interval of this equipment,
+    //     cut the auto timeline so manual takes priority.
+    for (const manualInt of manuals) {
+      currentAuto = applyManualOverride(currentAuto, manualInt);
+    }
+
+    //     The final intervals for this equipment =
+    //     leftover auto intervals (after cut) + ALL manual intervals
+    const finalForEquip = [
+      ...currentAuto,
+      ...manuals,
+    ];
+
+    // Sort finalForEquip by start time
+    finalForEquip.sort((a, b) => a.start - b.start);
+
+    // Attach to global merged list
+    mergedAllEquip.push(...finalForEquip);
+  }
+
+  // Sort everything (all equipments) by equipment_id then by start time
+  mergedAllEquip.sort((a, b) => {
+    if (a.equipment_id !== b.equipment_id) {
+      return a.equipment_id - b.equipment_id;
+    }
+    return a.start - b.start;
+  });
+
+  return mergedAllEquip;
+}
+
+
 module.exports = {
   loadStatusData,
   loadManualStatusData,
   normalizeAutoStatus,
   normalizeManualStatus,
   loadJsonFile,
+  mergeStatus,
+  intervalsOverlap,
+  splitAutoIntervalByManual,
+  applyManualOverride,
 };
