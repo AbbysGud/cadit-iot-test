@@ -157,6 +157,7 @@ function normalizeManualStatus(rawManualArray) {
       equipment_id,
       start_time,
       end_time,
+      status,
       reason,
     } = item;
 
@@ -176,7 +177,7 @@ function normalizeManualStatus(rawManualArray) {
       start: startDate,
       end: endDate,
       source: 'manual',
-      status: 'DOWN',     // manual entries always treated as downtime
+      status: status,
       reason: reason || null,
     });
   }
