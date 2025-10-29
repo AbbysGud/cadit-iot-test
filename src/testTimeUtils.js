@@ -3,7 +3,7 @@ const {
   formatDateKey,
   getDurationMinutes,
   splitIntervalByMidnight,
-} = require('./timeUtils');
+} = require('./utils/timeUtils');
 
 // 1. Test parsing
 const s = parseTimestamp("2024/12/1 22:05:21");
