@@ -307,7 +307,7 @@ function main() {
   );
 
   // Step 4: print a readable daily table
-  printDailySummaryTable(enrichedDailyStats);
+  // printDailySummaryTable(enrichedDailyStats);
 
   return enrichedDailyStats;
 }

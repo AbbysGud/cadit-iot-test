@@ -268,20 +268,20 @@ function main() {
     statusByEquipment
   );
 
-  console.log('=== DAILY AVAILABILITY (A) PER EQUIPMENT PER DAY ===');
-  for (const equipId of Object.keys(dailyStats)) {
-    for (const dayKey of Object.keys(dailyStats[equipId])) {
-      const { A_part, A_value } = dailyStats[equipId][dayKey];
-      const { sumRun, sumIdle, sumDown } = A_part;
+  // console.log('=== DAILY AVAILABILITY (A) PER EQUIPMENT PER DAY ===');
+  // for (const equipId of Object.keys(dailyStats)) {
+  //   for (const dayKey of Object.keys(dailyStats[equipId])) {
+  //     const { A_part, A_value } = dailyStats[equipId][dayKey];
+  //     const { sumRun, sumIdle, sumDown } = A_part;
 
-      // A_value bisa null jika denom = 0
-      console.log(
-        `Equipment ${equipId} @ ${dayKey} -> A = ${
-          A_value === null ? 'N/A' : A_value.toFixed(4)
-        } (run=${sumRun.toFixed(1)}s idle=${sumIdle.toFixed(1)}s down=${sumDown.toFixed(1)}s)`
-      );
-    }
-  }
+  //     // A_value bisa null jika denom = 0
+  //     console.log(
+  //       `Equipment ${equipId} @ ${dayKey} -> A = ${
+  //         A_value === null ? 'N/A' : A_value.toFixed(4)
+  //       } (run=${sumRun.toFixed(1)}s idle=${sumIdle.toFixed(1)}s down=${sumDown.toFixed(1)}s)`
+  //     );
+  //   }
+  // }
 
   return dailyStats;
 }

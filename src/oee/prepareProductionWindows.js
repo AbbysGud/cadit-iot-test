@@ -173,8 +173,8 @@ function main() {
   const productionByEquipmentDay = groupByEquipmentAndDay(normalizedWindows);
 
   // Step 3: output for verification
-  console.log('=== PRODUCTION WINDOWS GROUPED BY EQUIPMENT AND DAY ===');
-  console.dir(productionByEquipmentDay, { depth: null });
+  // console.log('=== PRODUCTION WINDOWS GROUPED BY EQUIPMENT AND DAY ===');
+  // console.dir(productionByEquipmentDay, { depth: null });
 
   return productionByEquipmentDay;
 }
