@@ -149,7 +149,7 @@ GET /api/v1/downtime/aggregate?equipments=1,3&dateRange=2024-12-01:2024-12-07&gr
 ## ⚙️ Question 3 – OEE Calculation
 
 ### 🔍 Functionality
-- Computes **Availability (A)** from merged status logs  
+- Computes **Availability (A)** from automatic status logs  
 - Derives **Performance (P)** and **Quality (Q)** from production windows  
 - Calculates **OEE = A × P × Q**  
 - Supports:
@@ -236,11 +236,11 @@ GET /api/v1/oee/overall?avgDays=2024-12-01:2024-12-07&equipments=1,2,3,4
 ### OEE Classification
 | Category | OEE Range |
 |-----------|-----------|
-| 🟩 Excellent | ≥ 0.86 |
-| 🟨 Recommended | 0.76 – 0.85 |
-| 🟧 Good | 0.61 – 0.75 |
-| 🟥 Minimum | 0.51 – 0.60 |
-| ⛔ Bad | < 0.50 |
+| 🟩 Excellent | 0.85 < OEE ≤ 1 |
+| 🟨 Recommended | 0.75 < OEE ≤ 0.85 |
+| 🟧 Good | 0.6 < OEE ≤ 0.75 |
+| 🟥 Minimum | 0.5 < OEE ≤ 0.6 |
+| ⛔ Bad | 0 ≤ OEE ≤ 0.5 |
 
 ---
 
