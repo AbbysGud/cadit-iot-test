@@ -182,8 +182,8 @@ function listDaysBetween(from, to) {
  */
 function printDailyOeeTable(dailyStats, equipmentFilter, dayFilter) {
   console.log('=== DAILY OEE SUMMARY (A, P, Q, OEE, Category) ===');
-  console.log('Equipment | Date       | A      | P      | Q      | OEE    | Category');
-  console.log('------------------------------------------------------------------------');
+  console.log('Equipment | Date        | A    | P    | Q    | OEE   | Category');
+  console.log('---------------------------------------------------------------');
 
   const allIds = Object.keys(dailyStats).map(Number).sort((a, b) => a - b);
   const equipmentIds = (equipmentFilter && equipmentFilter.length) ? equipmentFilter : allIds;
@@ -330,8 +330,8 @@ function printPerEquipmentMultiDay(dailyStats, equipmentIds, selectedDays) {
     : Object.keys(dailyStats).map(Number).sort((a, b) => a - b);
 
   console.log('=== MULTI-DAY AVERAGE PER EQUIPMENT ===');
-  console.log('Equip. | Days | A      | P      | Q      | OEE    | Category');
-  console.log('-------------------------------------------------------------');
+  console.log('Equip. | Days  | A      | P      | Q      | OEE     | Category');
+  console.log('--------------------------------------------------------------');
 
   for (const id of ids) {
     const row = averageByDays(dailyStats, id, selectedDays);
@@ -364,7 +364,7 @@ function printPlantDailyAverage(dailyStats, selectedDays, equipmentIds) {
     : Array.from(allDays).sort();
 
   console.log('=== PLANT DAILY AVERAGE (multi-equipment per day) ===');
-  console.log('Date       | Equip. | A      | P      | Q      | OEE    | Category');
+  console.log('Date       | Equip. | A      | P      | Q      | OEE     | Category');
   console.log('-------------------------------------------------------------------');
 
   for (const day of days) {
@@ -441,7 +441,7 @@ function main() {
   } else if (selectedDaysForAvg) {
     selectedDaysForDaily = selectedDaysForAvg;
   }
-  
+
   // Final daily OEE table
   printDailyOeeTable(dailyStats, args.equipments, selectedDaysForDaily);
 
